@@ -144,6 +144,15 @@ export const adminApi = {
     const q = new URLSearchParams(params as any).toString();
     return fetcher<{ rides: any[] }>(`/admin/rides?${q}`);
   },
+  getSchedules: (params?: { status?: string; serviceType?: string }) => {
+    const q = new URLSearchParams(params as any).toString();
+    return fetcher<{ schedules: any[]; total: number }>(`/admin/schedules${q ? `?${q}` : ''}`);
+  },
+  cancelSchedule: (id: string, reason?: string) =>
+    fetcher<{ schedule: any; message: string }>(`/admin/schedules/${id}/cancel`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason }),
+    }),
   cancelRide: (id: string, reason?: string) =>
     fetcher<{ ride: any }>(`/admin/rides/${id}/cancel`, {
       method: 'PATCH',
@@ -187,6 +196,11 @@ export const adminApi = {
   createPromotion: (data: any) =>
     fetcher<{ promotion: any }>('/admin/promotions', {
       method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updatePromotion: (id: string, data: any) =>
+    fetcher<{ promotion: any }>(`/admin/promotions/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(data),
     }),
   deletePromotion: (id: string) =>

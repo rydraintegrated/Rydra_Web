@@ -24,18 +24,42 @@ export default function RidesManagementPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [submittingCancel, setSubmittingCancel] = useState(false);
 
-  const loadRides = () => {
+  const loadRides = async () => {
     setLoading(true);
-    adminApi
-      .getRides({ status: statusFilter })
-      .then((res) => {
-        setRides(res.rides || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoading(false);
-      });
+    try {
+      if (statusFilter === "SCHEDULED") {
+        const schedRes = await adminApi.getSchedules();
+        const mapped = (schedRes.schedules || []).map((s: any) => ({
+          ...s,
+          isScheduleRecord: true,
+          status: s.status || "SCHEDULED",
+          vehicleCategory: s.vehicleCategory || (s.serviceType === "COURIER" ? "OKADA" : "CAR"),
+        }));
+        setRides(mapped);
+      } else {
+        const [ridesRes, schedRes] = await Promise.allSettled([
+          adminApi.getRides({ status: statusFilter }),
+          statusFilter === "" ? adminApi.getSchedules() : Promise.resolve({ schedules: [] }),
+        ]);
+
+        const normalRides = ridesRes.status === "fulfilled" ? ridesRes.value.rides || [] : [];
+        const schedRides =
+          schedRes.status === "fulfilled"
+            ? (schedRes.value.schedules || []).map((s: any) => ({
+                ...s,
+                isScheduleRecord: true,
+                status: s.status || "SCHEDULED",
+                vehicleCategory: s.vehicleCategory || (s.serviceType === "COURIER" ? "OKADA" : "CAR"),
+              }))
+            : [];
+
+        setRides([...normalRides, ...schedRides]);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -48,10 +72,17 @@ export default function RidesManagementPage() {
 
     setSubmittingCancel(true);
     try {
-      await adminApi.cancelRide(
-        cancellingRide.id,
-        cancelReason || "Cancelled by admin dispatcher"
-      );
+      if (cancellingRide.isScheduleRecord) {
+        await adminApi.cancelSchedule(
+          cancellingRide.id,
+          cancelReason || "Cancelled by admin dispatcher"
+        );
+      } else {
+        await adminApi.cancelRide(
+          cancellingRide.id,
+          cancelReason || "Cancelled by admin dispatcher"
+        );
+      }
       setCancellingRide(null);
       setCancelReason("");
       loadRides();
@@ -86,6 +117,7 @@ export default function RidesManagementPage() {
         <div className="flex flex-wrap items-center gap-2 bg-[#1e293b] p-3 rounded-xl border border-slate-800">
           {[
             "",
+            "SCHEDULED",
             "SEARCHING",
             "ASSIGNED",
             "ARRIVING",
@@ -137,6 +169,11 @@ export default function RidesManagementPage() {
                       <span className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-700">
                         {ride.vehicleCategory}
                       </span>
+                      {ride.scheduledDate && (
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-blue-500/10 text-blue-300 border border-blue-500/30">
+                          Scheduled: {ride.scheduledDate} {ride.scheduledTime}
+                        </span>
+                      )}
                       <span
                         className={`text-xs font-extrabold uppercase px-2.5 py-1 rounded ${
                           ride.status === "COMPLETED"
