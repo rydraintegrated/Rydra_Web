@@ -34,6 +34,7 @@ const navItems = [
   { label: "Support Center", href: "/admin/support", icon: HelpCircle },
   { label: "Pricing & Rules", href: "/admin/settings", icon: Settings },
   { label: "Promotions", href: "/admin/promotions", icon: Tag },
+  { label: "Push Notifications", href: "/admin/notifications", icon: Bell },
   { label: "API & Keys", href: "/admin/api", icon: Code },
 ];
 
@@ -204,8 +205,8 @@ export default function AdminLayout({
 
             {/* Notification Bell */}
             <button
-              onClick={() => router.push("/admin/safety")}
-              title="Safety & SOS Alerts"
+              onClick={() => router.push("/admin/notifications")}
+              title="Push Notifications Publisher"
               className="relative p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
             >
               <Bell size={18} />

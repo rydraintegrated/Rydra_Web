@@ -235,5 +235,39 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify({ active }),
     }),
+  publishNotification: (data: {
+    title: string;
+    message: string;
+    audience: 'ALL' | 'CUSTOMERS' | 'DRIVERS' | 'SPECIFIC_USER';
+    targetUserId?: string;
+    category?: string;
+    type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
+    route?: string;
+  }) =>
+    fetcher<{
+      message: string;
+      broadcast: any;
+      summary: {
+        targetedUsers: number;
+        notificationsCreated: number;
+        pushSentCount: number;
+        pushFailedCount: number;
+        skippedCount: number;
+      };
+    }>('/admin/notifications/publish', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  getNotificationBroadcasts: () =>
+    fetcher<{
+      broadcasts: any[];
+      provider: { fcmConfigured: boolean; projectId: string; expoPushEnabled: boolean };
+    }>('/admin/notifications/broadcasts', { skipCache: true }),
+  getRegisteredPushDevices: () =>
+    fetcher<{
+      devices: any[];
+      count: number;
+      provider: { fcmConfigured: boolean; projectId: string; expoPushEnabled: boolean };
+    }>('/admin/notifications/devices', { skipCache: true }),
 };
 
