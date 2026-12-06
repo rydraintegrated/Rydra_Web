@@ -54,15 +54,17 @@ async function fetcher<T>(
 
       if (typeof window !== 'undefined' && !isLoginEndpoint) {
         const storedToken = localStorage.getItem('rydra_admin_token');
-        if (storedToken) {
-          if (storedToken.startsWith('jwt_mock_token_')) {
-            // Purge stale dev mock token so production never rejects requests
-            localStorage.removeItem('rydra_admin_token');
-            localStorage.removeItem('rydra_admin_user');
-          } else {
-            headers['Authorization'] = `Bearer ${storedToken}`;
+        if (!storedToken || storedToken.startsWith('jwt_mock_token_')) {
+          localStorage.removeItem('rydra_admin_token');
+          localStorage.removeItem('rydra_admin_user');
+          invalidateAdminCache();
+          if (!window.location.pathname.startsWith('/admin/login')) {
+            window.location.href = '/admin/login';
           }
+          // Halt request cleanly while browser redirects to /admin/login
+          return new Promise<T>(() => {});
         }
+        headers['Authorization'] = `Bearer ${storedToken}`;
       }
 
       const res = await fetch(`${API_BASE}${endpoint}`, {
@@ -79,6 +81,7 @@ async function fetcher<T>(
         invalidateAdminCache();
         if (!window.location.pathname.startsWith('/admin/login')) {
           window.location.href = '/admin/login';
+          return new Promise<T>(() => {});
         }
       }
 
