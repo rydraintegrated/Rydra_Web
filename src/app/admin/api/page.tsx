@@ -92,12 +92,15 @@ export default function ApiKeysPage() {
     setTesting(true);
     setTestResponse(null);
     try {
-      const res = await fetch(`${API_BASE}${endpoint}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer jwt_mock_token_usr_superadmin_SUPER_ADMIN',
-        },
-      });
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('rydra_admin_token') : null;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token && !token.startsWith('jwt_mock_token_')) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      const res = await fetch(`${API_BASE}${endpoint}`, { headers });
       const data = await res.json();
       setTestResponse(JSON.stringify(data, null, 2));
     } catch (err: any) {

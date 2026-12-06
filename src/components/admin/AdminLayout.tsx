@@ -45,6 +45,8 @@ export default function AdminLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [adminUser, setAdminUser] = useState<{ name?: string; email?: string } | null>(null);
+  const [globalSearch, setGlobalSearch] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -55,8 +57,21 @@ export default function AdminLayout({
       router.replace("/admin/login");
       return;
     }
+    try {
+      const rawUser = localStorage.getItem("rydra_admin_user");
+      if (rawUser) setAdminUser(JSON.parse(rawUser));
+    } catch {}
     setIsAuthorized(true);
   }, [router]);
+
+  const adminName = adminUser?.name || "Rydra Admin";
+  const adminEmail = adminUser?.email || "admin@rydra.com";
+  const adminInitials = adminName
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
@@ -137,11 +152,11 @@ export default function AdminLayout({
         <div className="p-4 border-t border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-semibold text-[#10b982]">
-              SA
+              {adminInitials}
             </div>
             <div className="text-xs">
-              <p className="font-semibold text-slate-200">rydra Admin</p>
-              <p className="text-[10px] text-slate-400">admin@rydra.com</p>
+              <p className="font-semibold text-slate-200">{adminName}</p>
+              <p className="text-[10px] text-slate-400">{adminEmail}</p>
             </div>
           </div>
           <button
@@ -158,27 +173,41 @@ export default function AdminLayout({
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Topbar */}
         <header className="h-16 bg-[#1e293b]/80 backdrop-blur border-b border-slate-800 px-6 flex items-center justify-between shrink-0">
-          <div className="relative w-80">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (globalSearch.trim()) {
+                router.push(`/admin/users?search=${encodeURIComponent(globalSearch.trim())}`);
+              }
+            }}
+            className="relative w-80"
+          >
             <Search
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
             />
             <input
               type="text"
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Search users, rides, transactions..."
               className="w-full h-9 bg-slate-900 border border-slate-700/60 rounded-lg pl-9 pr-4 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-[#10b982] transition-colors"
             />
-          </div>
+          </form>
 
           <div className="flex items-center gap-4">
             {/* System Status Pill */}
             <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full text-xs font-medium text-emerald-400">
-              <Activity size={14} className="text-[#10b982] animate-spin" />
+              <Activity size={14} className="text-[#10b982]" />
               <span>Backend API Online</span>
             </div>
 
             {/* Notification Bell */}
-            <button className="relative p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors">
+            <button
+              onClick={() => router.push("/admin/safety")}
+              title="Safety & SOS Alerts"
+              className="relative p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-slate-100 transition-colors"
+            >
               <Bell size={18} />
               <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#10b982]"></span>
             </button>

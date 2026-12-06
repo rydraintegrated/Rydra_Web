@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { adminApi } from "@/lib/api";
+import { adminApi, invalidateAdminCache } from "@/lib/api";
 import { Lock, Mail, ShieldAlert, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 import { RydraLogo } from "@/components/RydraLogo";
 
@@ -12,6 +12,14 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("RydraAdmin2026!");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const existing = localStorage.getItem("rydra_admin_token");
+    if (existing && !existing.startsWith("jwt_mock_token_")) {
+      router.replace("/admin");
+    }
+  }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,9 +31,15 @@ export default function AdminLoginPage() {
     try {
       const res = await adminApi.login(email, password);
       if (res?.token) {
+        if (res.token.startsWith("jwt_mock_token_")) {
+          throw new Error(
+            "Backend returned a development mock token. Please deploy the latest Rydra_BE build."
+          );
+        }
+        invalidateAdminCache();
         localStorage.setItem("rydra_admin_token", res.token);
         localStorage.setItem("rydra_admin_user", JSON.stringify(res.user));
-        router.push("/admin");
+        router.replace("/admin");
       } else {
         throw new Error("Missing authentication token from server.");
       }
