@@ -46,21 +46,41 @@ async function fetcher<T>(
 
   const runRequest = async () => {
     try {
-      let authHeader = 'Bearer jwt_mock_token_usr_superadmin_SUPER_ADMIN';
-      if (typeof window !== 'undefined') {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+
+      const isLoginEndpoint = endpoint === '/admin/login';
+
+      if (typeof window !== 'undefined' && !isLoginEndpoint) {
         const storedToken = localStorage.getItem('rydra_admin_token');
         if (storedToken) {
-          authHeader = `Bearer ${storedToken}`;
+          if (storedToken.startsWith('jwt_mock_token_')) {
+            // Purge stale dev mock token so production never rejects requests
+            localStorage.removeItem('rydra_admin_token');
+            localStorage.removeItem('rydra_admin_user');
+          } else {
+            headers['Authorization'] = `Bearer ${storedToken}`;
+          }
         }
       }
 
       const res = await fetch(`${API_BASE}${endpoint}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authHeader,
-        },
         ...options,
+        headers: {
+          ...headers,
+          ...(options?.headers as Record<string, string> | undefined),
+        },
       });
+
+      if (res.status === 401 && !isLoginEndpoint && typeof window !== 'undefined') {
+        localStorage.removeItem('rydra_admin_token');
+        localStorage.removeItem('rydra_admin_user');
+        invalidateAdminCache();
+        if (!window.location.pathname.startsWith('/admin/login')) {
+          window.location.href = '/admin/login';
+        }
+      }
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));

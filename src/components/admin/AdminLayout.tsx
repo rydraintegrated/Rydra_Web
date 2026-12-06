@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -44,6 +44,19 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const token = localStorage.getItem("rydra_admin_token");
+    if (!token || token.startsWith("jwt_mock_token_")) {
+      localStorage.removeItem("rydra_admin_token");
+      localStorage.removeItem("rydra_admin_user");
+      router.replace("/admin/login");
+      return;
+    }
+    setIsAuthorized(true);
+  }, [router]);
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
@@ -52,6 +65,19 @@ export default function AdminLayout({
     }
     router.push("/admin/login");
   };
+
+  if (!isAuthorized) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0f172a] text-slate-300 font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[#10b982] border-t-transparent animate-spin" />
+          <p className="text-xs font-semibold tracking-wide text-slate-400">
+            Verifying admin session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-[#0f172a] text-slate-100 overflow-hidden font-sans">
