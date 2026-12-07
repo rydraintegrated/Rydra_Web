@@ -47,6 +47,7 @@ export default function AdminNotificationsPage() {
   const [category, setCategory] = useState("SYSTEM");
   const [type, setType] = useState<"INFO" | "SUCCESS" | "WARNING" | "ERROR">("INFO");
   const [route, setRoute] = useState("/(customer)/notifications");
+  const [pushOnly, setPushOnly] = useState(false);
 
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error";
@@ -98,12 +99,15 @@ export default function AdminNotificationsPage() {
         category,
         type,
         route,
+        pushOnly,
       });
 
       const s = res.summary;
+      const modeLabel = pushOnly ? "Push Only (not added to in-app list)" : `${s.notificationsCreated} saved to in-app inbox`;
+      const errSuffix = s.errorDetail ? ` — Reason: ${s.errorDetail}` : "";
       setFeedback({
-        kind: "success",
-        text: `Published to ${s.targetedUsers} user(s) — ${s.pushSentCount} push sent, ${s.pushFailedCount} failed, ${s.skippedCount} without registered devices (in-app saved).`,
+        kind: s.pushFailedCount > 0 && s.pushSentCount === 0 ? "error" : "success",
+        text: `Published to ${s.targetedUsers} user(s) [${modeLabel}] — ${s.pushSentCount} push sent, ${s.pushFailedCount} failed, ${s.skippedCount} without registered devices.${errSuffix}`,
       });
       setTitle("");
       setMessage("");
@@ -124,20 +128,21 @@ export default function AdminNotificationsPage() {
     try {
       const res = await adminApi.publishNotification({
         title: "Rydra Live Push Test",
-        message: `Hello ${dev.userName}, your ${dev.platform.toUpperCase()} phone is receiving live Rydra notifications!`,
+        message: `Hello ${dev.userName}, your ${dev.platform.toUpperCase()} phone is receiving live Firebase push notifications!`,
         audience: "SPECIFIC_USER",
         targetUserId: dev.userId,
         category: "SYSTEM",
         type: "SUCCESS",
         route: "/(customer)/notifications",
+        pushOnly: true,
       });
       const s = res.summary;
       setFeedback({
         kind: s.pushSentCount > 0 ? "success" : "error",
         text:
           s.pushSentCount > 0
-            ? `Test push sent to ${dev.userName} (${dev.platform.toUpperCase()} via ${dev.provider}). Check the phone!`
-            : `In-app notification saved for ${dev.userName}, but push delivery returned ${s.pushFailedCount} failed / ${s.skippedCount} skipped. Check FCM credentials if using native FCM token.`,
+            ? `Live push-only test sent to ${dev.userName} (${dev.platform.toUpperCase()} via ${dev.provider}). Check the phone!`
+            : `Push test failed for ${dev.userName} (${s.pushFailedCount} failed / ${s.skippedCount} skipped).${s.errorDetail ? ` Reason: ${s.errorDetail}` : " Ensure FIREBASE_SERVICE_ACCOUNT_JSON is set on Render."}`,
       });
       await loadData();
     } catch (err: any) {
@@ -187,17 +192,6 @@ export default function AdminNotificationsPage() {
 
           <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-4">
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>Expo Push Gateway</span>
-              <Radio size={16} className="text-[#10b982]" />
-            </div>
-            <p className="text-lg font-bold text-emerald-400">
-              {provider?.expoPushEnabled ? "Active" : "Offline"}
-            </p>
-            <p className="text-[11px] text-slate-400 mt-0.5">iOS & Android EAS builds</p>
-          </div>
-
-          <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-4">
-            <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
               <span>Firebase Admin FCM</span>
               <Radio size={16} className={provider?.fcmConfigured ? "text-[#10b982]" : "text-amber-400"} />
             </div>
@@ -206,11 +200,22 @@ export default function AdminNotificationsPage() {
                 provider?.fcmConfigured ? "text-emerald-400" : "text-amber-400"
               }`}
             >
-              {provider?.fcmConfigured ? "Configured" : "Env Key Needed"}
+              {provider?.fcmConfigured ? "Connected" : "Env Key Needed"}
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Project: {provider?.projectId || "rydra-1369f"}
+              Primary Push • {provider?.projectId || "rydra-1369f"}
             </p>
+          </div>
+
+          <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-4">
+            <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
+              <span>Delivery Mode</span>
+              <Bell size={16} className="text-[#10b982]" />
+            </div>
+            <p className="text-lg font-bold text-emerald-400">
+              Dual + Push-Only
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Native iOS & Android FCM</p>
           </div>
 
           <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-4">
@@ -374,6 +379,33 @@ export default function AdminNotificationsPage() {
               </div>
             </div>
 
+            {/* Delivery Mode Toggle */}
+            <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold text-slate-200">
+                  Push-Only Mode (Skip In-App Notification List)
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  When enabled, this alert goes straight to users&apos; phone screens via Firebase FCM without cluttering their in-app Notification Centre.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={pushOnly}
+                onClick={() => setPushOnly((v) => !v)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                  pushOnly ? "bg-[#10b982]" : "bg-slate-700"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                    pushOnly ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+
             <button
               type="submit"
               disabled={publishing || !title.trim() || !message.trim()}
@@ -429,8 +461,8 @@ export default function AdminNotificationsPage() {
               <p className="font-bold text-slate-300 flex items-center gap-1.5">
                 <Users size={13} className="text-[#10b982]" /> Delivery Notes
               </p>
-              <p>• Every targeted user immediately receives the notification in their in-app Notification Centre.</p>
-              <p>• Users with an active registered phone receive a real push alert via Expo Push / FCM.</p>
+              <p>• Delivered via Native Firebase Cloud Messaging (FCM) to Android & iOS phones.</p>
+              <p>• Toggle &quot;Push-Only Mode&quot; for transient alerts that shouldn&apos;t clutter the in-app inbox.</p>
             </div>
           </div>
         </div>

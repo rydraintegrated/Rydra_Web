@@ -243,6 +243,7 @@ export const adminApi = {
     category?: string;
     type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
     route?: string;
+    pushOnly?: boolean;
   }) =>
     fetcher<{
       message: string;
@@ -253,6 +254,8 @@ export const adminApi = {
         pushSentCount: number;
         pushFailedCount: number;
         skippedCount: number;
+        pushOnly?: boolean;
+        errorDetail?: string;
       };
     }>('/admin/notifications/publish', {
       method: 'POST',
