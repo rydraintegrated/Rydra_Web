@@ -29,7 +29,7 @@ async function fetcher<T>(
   const method = (options?.method || 'GET').toUpperCase();
   const isGet = method === 'GET';
   const cacheKey = `${method}:${endpoint}`;
-  const ttl = options?.ttlMs ?? 15000; // 15s default SWR window
+  const ttl = options?.ttlMs ?? 3000; // 3s short SWR window so mutations & reloads stay fresh
 
   // Instant SWR Hit
   if (isGet && !options?.skipCache) {
@@ -68,6 +68,7 @@ async function fetcher<T>(
       }
 
       const res = await fetch(`${API_BASE}${endpoint}`, {
+        cache: 'no-store',
         ...options,
         headers: {
           ...headers,
@@ -215,7 +216,7 @@ export const adminApi = {
       method: 'PUT',
       body: JSON.stringify(apiKeys),
     }),
-  getPromotions: () => fetcher<{ promotions: any[] }>('/admin/promotions'),
+  getPromotions: () => fetcher<{ promotions: any[] }>('/admin/promotions', { skipCache: true }),
   createPromotion: (data: any) =>
     fetcher<{ promotion: any }>('/admin/promotions', {
       method: 'POST',

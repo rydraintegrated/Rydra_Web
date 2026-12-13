@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { CardListSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useModal } from '@/context/ModalContext';
 import { adminApi } from '@/lib/api';
 import { ImageUpload } from '@/components/ui/ImageUpload';
@@ -87,7 +89,7 @@ export default function PromotionsPage() {
         maxDiscount: maxDiscount ? Number(maxDiscount) : undefined,
         validUntil: validUntil || undefined,
       })
-      .then(() => {
+      .then((res) => {
         setCode('');
         setTitle('');
         setDescription('');
@@ -96,7 +98,11 @@ export default function PromotionsPage() {
         setMaxDiscount('');
         setValidUntil('');
         setShowBannerUpload(false);
-        loadPromos();
+        if (res?.promotion) {
+          setPromotions((prev) => [res.promotion, ...prev.filter((item) => item.id !== res.promotion.id)]);
+        } else {
+          loadPromos();
+        }
       })
       .catch((err) => {
         alert(err?.message || 'Failed to create promotion');
@@ -151,10 +157,13 @@ export default function PromotionsPage() {
       type: 'danger',
       confirmText: 'Yes, Delete Code',
       onConfirm: async () => {
+        // Optimistic instant removal for snappy UX
+        const snapshot = promotions;
+        setPromotions((prev) => prev.filter((item) => item.id !== p.id));
         try {
           await adminApi.deletePromotion(p.id);
-          loadPromos();
         } catch (err: any) {
+          setPromotions(snapshot);
           alert(err?.message || 'Failed to delete promotion');
         }
       },
@@ -162,10 +171,16 @@ export default function PromotionsPage() {
   };
 
   const handleToggleStatus = async (p: any) => {
+    const nextActive = !p.active;
+    const snapshot = promotions;
+    // Optimistic instant status flip
+    setPromotions((prev) =>
+      prev.map((item) => (item.id === p.id ? { ...item, active: nextActive } : item))
+    );
     try {
-      await adminApi.togglePromotionStatus(p.id, !p.active);
-      loadPromos();
+      await adminApi.togglePromotionStatus(p.id, nextActive);
     } catch (err: any) {
+      setPromotions(snapshot);
       alert(err?.message || 'Failed to update promotion status');
     }
   };
@@ -345,12 +360,14 @@ export default function PromotionsPage() {
 
         {/* Promo Grid */}
         {loading ? (
-          <div className="text-slate-400 text-xs py-12 text-center flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-          </div>
+          <CardListSkeleton count={3} />
         ) : promotions.length === 0 ? (
-          <div className="bg-[#1e293b] border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-xs">
-            No promotions active or configured. Use the form above to publish a promotion.
+          <div className="bg-[#1e293b] border border-slate-800 rounded-xl">
+            <EmptyState
+              icon={<Tag size={24} />}
+              title="No promotions configured yet"
+              description="Create your first discount code or promotional banner above to offer ride & courier vouchers to Rydra customers."
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -450,21 +467,29 @@ export default function PromotionsPage() {
 
         {/* Edit Promotion Modal */}
         {editingPromo && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-[#1e293b] border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
-              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+          <div
+            onClick={() => setEditingPromo(null)}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#1e293b] border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
+            >
+              <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-slate-800">
                 <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                   <Edit2 size={16} className="text-[#10b982]" /> Edit Promotion ({editingPromo.code})
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setEditingPromo(null)}
-                  className="text-slate-400 hover:text-slate-200 p-1"
+                  className="text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <X size={18} />
                 </button>
               </div>
 
-              <form onSubmit={handleUpdatePromo} className="p-5 space-y-4">
+              <form onSubmit={handleUpdatePromo} className="flex flex-col flex-1 min-h-0">
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
                 {/* Banner Graphic in Edit */}
                 <div>
                   <label className="text-slate-400 text-[11px] block mb-1 font-medium">Banner Graphic</label>
@@ -588,11 +613,13 @@ export default function PromotionsPage() {
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                </div>
+
+                <div className="shrink-0 flex justify-end gap-2.5 px-5 py-3.5 border-t border-slate-800 bg-slate-900/50">
                   <button
                     type="button"
                     onClick={() => setEditingPromo(null)}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 bg-slate-800 hover:bg-slate-700 transition-colors"
+                    className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 transition-colors"
                   >
                     Cancel
                   </button>
