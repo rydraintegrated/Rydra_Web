@@ -8,6 +8,13 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { adminApi } from '@/lib/api';
 import { ShieldCheck, Search, Eye, UserCheck } from 'lucide-react';
 
+function formatAuditTimestamp(log: any): string {
+  const raw = log?.timestamp || log?.createdAt;
+  if (!raw) return '—';
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+}
+
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,7 +105,7 @@ export default function AuditLogsPage() {
                 logs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-800/40">
                     <td className="p-4 font-mono text-[11px] text-slate-400">
-                      {new Date(log.createdAt).toLocaleString()}
+                      {formatAuditTimestamp(log)}
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-2">
@@ -159,7 +166,7 @@ export default function AuditLogsPage() {
                 </div>
                 <div>
                   <p className="text-slate-400 text-[11px]">Timestamp</p>
-                  <p className="font-mono text-xs text-slate-200">{new Date(selectedLog.createdAt).toLocaleString()}</p>
+                  <p className="font-mono text-xs text-slate-200">{formatAuditTimestamp(selectedLog)}</p>
                 </div>
                 <div className="col-span-2">
                   <p className="text-slate-400 text-[11px]">Actor</p>
