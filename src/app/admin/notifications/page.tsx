@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { TableSkeleton, CardListSkeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { adminApi } from "@/lib/api";
 import {
   Bell,
@@ -474,10 +476,15 @@ export default function AdminNotificationsPage() {
             Connected Mobile Devices ({devices.length})
           </h2>
 
-          {devices.length === 0 ? (
-            <div className="text-center py-8 text-slate-400 text-xs">
-              No mobile devices have registered a push token yet. Sign in on the latest Rydra mobile app build and allow notifications to appear here.
-            </div>
+          {loading ? (
+            <TableSkeleton rows={3} columns={5} />
+          ) : devices.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Smartphone size={24} />}
+              title="No connected mobile phones yet"
+              description="Sign in on the latest Rydra mobile app build and allow notifications to register a Firebase FCM device token here."
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -541,10 +548,15 @@ export default function AdminNotificationsPage() {
             Published Broadcast History
           </h2>
 
-          {broadcasts.length === 0 ? (
-            <div className="text-center py-8 text-slate-400 text-xs">
-              No broadcasts published yet. Use the form above to publish your first notification.
-            </div>
+          {loading ? (
+            <CardListSkeleton count={3} />
+          ) : broadcasts.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<History size={24} />}
+              title="No broadcasts published yet"
+              description="Use the composer above to publish your first push or in-app announcement to Rydra users."
+            />
           ) : (
             <div className="space-y-3">
               {broadcasts.map((b) => (

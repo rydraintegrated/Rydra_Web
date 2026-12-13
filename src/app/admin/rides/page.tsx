@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { CardListSkeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useModal } from "@/context/ModalContext";
 import { adminApi } from "@/lib/api";
 import {
@@ -144,12 +146,23 @@ export default function RidesManagementPage() {
         {/* Rides List */}
         <div className="space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center p-12 bg-[#1e293b] rounded-xl border border-slate-800">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <CardListSkeleton count={4} />
           ) : rides.length === 0 ? (
-            <div className="p-8 text-center bg-[#1e293b] rounded-xl border border-slate-800 text-slate-400 text-xs">
-              No rides match the selected filter.
+            <div className="bg-[#1e293b] rounded-xl border border-slate-800">
+              <EmptyState
+                icon={<MapPin size={24} />}
+                title={statusFilter ? `No ${statusFilter.toLowerCase()} trips` : "No trips recorded yet"}
+                description={
+                  statusFilter
+                    ? "There are currently no rides in this status. Switch back to All Trips to see everything."
+                    : "Customer ride requests, active dispatches, and completed journeys will appear here in real time."
+                }
+                actionLabel={statusFilter ? "View All Trips" : "Refresh"}
+                onAction={() => {
+                  if (statusFilter) setStatusFilter("");
+                  else loadRides();
+                }}
+              />
             </div>
           ) : (
             rides.map((ride) => {

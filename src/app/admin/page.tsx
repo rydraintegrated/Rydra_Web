@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { RydraLogo } from "@/components/RydraLogo";
+import { KpiGridSkeleton, CardListSkeleton, Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { adminApi } from "@/lib/api";
 import {
   Users,
@@ -35,8 +37,28 @@ export default function AdminOverviewPage() {
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center h-64 text-slate-400">
-          <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
+        <div className="space-y-6">
+          <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Skeleton className="w-12 h-12 rounded-2xl" />
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-56" />
+                <Skeleton className="h-3 w-80" />
+              </div>
+            </div>
+            <Skeleton className="h-7 w-40 rounded-full" />
+          </div>
+          <KpiGridSkeleton count={4} />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-[#1e293b] border border-slate-800 rounded-xl p-5 space-y-4">
+              <Skeleton className="h-4 w-36" />
+              <CardListSkeleton count={3} />
+            </div>
+            <div className="bg-[#1e293b] border border-slate-800 rounded-xl p-5 space-y-4">
+              <Skeleton className="h-4 w-40" />
+              <CardListSkeleton count={3} />
+            </div>
+          </div>
         </div>
       </AdminLayout>
     );
@@ -209,9 +231,12 @@ export default function AdminOverviewPage() {
 
             <div className="space-y-3">
               {recentRides.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-4">
-                  No recent rides found
-                </p>
+                <EmptyState
+                  compact
+                  icon={<Car size={24} />}
+                  title="No rides yet"
+                  description="Live and completed trips booked by customers will appear here automatically."
+                />
               ) : (
                 recentRides.map((ride: any) => (
                   <div
@@ -271,9 +296,12 @@ export default function AdminOverviewPage() {
 
             <div className="space-y-3">
               {recentAuditLogs.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-4">
-                  No audit logs logged
-                </p>
+                <EmptyState
+                  compact
+                  icon={<FileText size={24} />}
+                  title="No audit activity yet"
+                  description="Admin actions, role changes, and wallet adjustments are recorded here in real time."
+                />
               ) : (
                 recentAuditLogs.map((log: any) => (
                   <div

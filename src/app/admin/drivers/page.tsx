@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Modal from '@/components/ui/Modal';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useModal } from '@/context/ModalContext';
 import { adminApi } from '@/lib/api';
 import { getMediaUrl } from '@/lib/mediaApi';
@@ -102,9 +104,19 @@ export default function DriversVerificationPage() {
         {/* Drivers Grid / Table */}
         <div className="bg-[#1e293b] border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           {loading ? (
-            <div className="flex items-center justify-center p-12">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <TableSkeleton rows={5} columns={6} />
+          ) : drivers.length === 0 ? (
+            <EmptyState
+              icon={<Car size={24} />}
+              title={statusFilter ? `No ${statusFilter.toLowerCase()} drivers` : 'No registered drivers yet'}
+              description={
+                statusFilter
+                  ? 'No driver profiles match this verification filter right now.'
+                  : 'Drivers who register and submit their NIN & license documents will appear here for review.'
+              }
+              actionLabel={statusFilter ? 'Show All Drivers' : undefined}
+              onAction={statusFilter ? () => setStatusFilter('') : undefined}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { CardListSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useModal } from '@/context/ModalContext';
 import { adminApi } from '@/lib/api';
 import { HelpCircle, CheckCircle } from 'lucide-react';
@@ -57,12 +59,14 @@ export default function SupportCenterPage() {
         {/* Support Case List */}
         <div className="space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center p-12 bg-[#1e293b] rounded-xl border border-slate-800">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <CardListSkeleton count={3} />
           ) : cases.length === 0 ? (
-            <div className="p-8 text-center bg-[#1e293b] rounded-xl border border-slate-800 text-slate-400 text-xs">
-              No open support cases.
+            <div className="bg-[#1e293b] rounded-xl border border-slate-800">
+              <EmptyState
+                icon={<HelpCircle size={24} />}
+                title="No support tickets yet"
+                description="Customer disputes, lost-item reports, and ride support requests will appear here when submitted."
+              />
             </div>
           ) : (
             cases.map((cs) => (

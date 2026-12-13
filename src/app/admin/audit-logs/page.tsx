@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Modal from '@/components/ui/Modal';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { adminApi } from '@/lib/api';
 import { ShieldCheck, Search, Eye, UserCheck } from 'lucide-react';
 
@@ -72,14 +74,24 @@ export default function AuditLogsPage() {
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-slate-500">
-                    Loading audit trail...
+                  <td colSpan={6} className="p-0">
+                    <TableSkeleton rows={5} columns={6} />
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-slate-500">
-                    No audit records logged yet.
+                  <td colSpan={6} className="p-0">
+                    <EmptyState
+                      icon={<ShieldCheck size={24} />}
+                      title={search ? 'No matching audit records' : 'No audit records logged yet'}
+                      description={
+                        search
+                          ? 'Try a different keyword or clear the search box to see all recorded admin actions.'
+                          : 'Every admin login, user update, wallet adjustment, and promo change is logged here.'
+                      }
+                      actionLabel={search ? 'Clear Search' : undefined}
+                      onAction={search ? () => setSearch('') : undefined}
+                    />
                   </td>
                 </tr>
               ) : (

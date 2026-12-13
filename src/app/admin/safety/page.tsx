@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { CardListSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useModal } from '@/context/ModalContext';
 import { adminApi } from '@/lib/api';
 import { AlertTriangle, MapPin, CheckCircle } from 'lucide-react';
@@ -57,12 +59,14 @@ export default function SafetyDeskPage() {
         {/* Safety Alerts List */}
         <div className="space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center p-12 bg-[#1e293b] rounded-xl border border-slate-800">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <CardListSkeleton count={3} />
           ) : alerts.length === 0 ? (
-            <div className="p-8 text-center bg-[#1e293b] rounded-xl border border-slate-800 text-slate-400 text-xs">
-              No safety or SOS alerts reported.
+            <div className="bg-[#1e293b] rounded-xl border border-slate-800">
+              <EmptyState
+                icon={<AlertTriangle size={24} />}
+                title="All clear — no SOS alerts"
+                description="Emergency SOS triggers from active rides will appear here immediately with live GPS coordinates."
+              />
             </div>
           ) : (
             alerts.map((alert) => (

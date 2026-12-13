@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useModal } from "@/context/ModalContext";
 import { adminApi } from "@/lib/api";
 import { getMediaUrl } from "@/lib/mediaApi";
@@ -213,9 +215,27 @@ export default function UsersManagementPage() {
         {/* Users Table */}
         <div className="bg-[#1e293b] border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           {loading ? (
-            <div className="flex items-center justify-center p-12">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <TableSkeleton rows={6} columns={6} />
+          ) : users.length === 0 ? (
+            <EmptyState
+              icon={<Users size={24} />}
+              title={search || roleFilter || statusFilter ? "No matching users" : "No users in database yet"}
+              description={
+                search || roleFilter || statusFilter
+                  ? "Try clearing your search or role filters to view all registered accounts."
+                  : "Customers, drivers, and admins who sign up or are provisioned will appear here."
+              }
+              actionLabel={search || roleFilter || statusFilter ? "Clear Filters" : "Create User / Admin"}
+              onAction={() => {
+                if (search || roleFilter || statusFilter) {
+                  setSearch("");
+                  setRoleFilter("");
+                  setStatusFilter("");
+                } else {
+                  setShowCreateModal(true);
+                }
+              }}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">

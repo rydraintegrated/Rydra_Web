@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { adminApi } from '@/lib/api';
 import { Wallet, CheckCircle2, Plus, ArrowUpRight, ArrowDownLeft, X } from 'lucide-react';
 
@@ -92,9 +94,15 @@ export default function WalletLedgerPage() {
         {/* Ledger Table */}
         <div className="bg-[#1e293b] border border-slate-800 rounded-xl overflow-hidden shadow-sm">
           {loading ? (
-            <div className="flex items-center justify-center p-12">
-              <div className="w-8 h-8 border-2 border-[#10b982] border-t-transparent rounded-full animate-spin"></div>
-            </div>
+            <TableSkeleton rows={6} columns={6} />
+          ) : transactions.length === 0 ? (
+            <EmptyState
+              icon={<Wallet size={24} />}
+              title="No wallet transactions yet"
+              description="Customer wallet top-ups, ride payments, refunds, and manual adjustments from Neon PostgreSQL will appear here."
+              actionLabel="Manual Balance Adjustment"
+              onAction={() => setShowAdjustModal(true)}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
